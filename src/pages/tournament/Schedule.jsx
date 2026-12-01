@@ -3,6 +3,7 @@ import { Calendar, Swords, Clock, CheckCircle2, Download, Trash2, ChevronDown } 
 import { captureAndSave } from '../../utils/exportImage';
 
 import { matchApi } from '../../services/api';
+import { useTournamentRealtime } from '../../services/realtime';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 function getTeam(teams, id) {
@@ -341,9 +342,11 @@ export default function Schedule({ tournament, darkMode, language, isAdmin, onUp
   };
 
   // ── Load lịch từ backend (qua matchApi, có fallback mock) ──
-  const fetchMatches = useCallback(async () => {
+  // silent = true: tai am tham (realtime) - khong hien loading, khong goi onUpdate
+  // (onUpdate se luu giai len server; App.jsx da tu tai lai du lieu rieng)
+  const fetchMatches = useCallback(async (silent = false) => {
     if (!tournamentId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const list = await matchApi.getByTournament(tournamentId);
       // matchApi đã normalize sẵn, không cần normalizeMatch nữa
@@ -369,15 +372,18 @@ export default function Schedule({ tournament, darkMode, language, isAdmin, onUp
         }
         setLegType(isDouble ? 'double' : 'single');
       }
-      if (onUpdate) onUpdate({ ...tournament, matches: list });
+      if (!silent && onUpdate) onUpdate({ ...tournament, matches: list });
     } catch (err) {
       console.warn('Không tải được lịch:', err);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [tournamentId]);
 
   useEffect(() => { fetchMatches(); }, [tournamentId]);
+
+  // REALTIME: co ti so / lich moi -> tai lai ngay, khong can F5
+  useTournamentRealtime(tournamentId, () => fetchMatches(true));
 
   const allRounds = useMemo(() => getAllRounds(matches), [matches]);
   const filtered = useMemo(() => {

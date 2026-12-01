@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Trophy, Crown, GitMerge, Loader2, Download, Image as ImageIcon, ListChecks, RefreshCw, AlertTriangle, Swords } from 'lucide-react';
 import { captureAndSave } from '../../utils/exportImage';
 import { knockoutApi } from '../../services/api';
+import { useTournamentRealtime } from '../../services/realtime';
 
 const KNOCKOUT_BASE = 100;
 
@@ -190,20 +191,23 @@ export default function KnockoutBracket({ tournament, teams = [], tournamentName
   }, [selectedMatchId]);
 
   // ─── Tải sơ đồ từ backend ───
-  const load = useCallback(async () => {
+  const load = useCallback(async (silent = false) => {
     if (!tournamentId) return;
-    setLoading(true);
+    if (!silent) setLoading(true);
     try {
       const data = await knockoutApi.get(tournamentId);
       setMatches(data);
     } catch (e) {
-      setErr(e.message || tr('Lỗi tải sơ đồ', 'Error loading bracket'));
+      if (!silent) setErr(e.message || tr('Lỗi tải sơ đồ', 'Error loading bracket'));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [tournamentId]);
 
   useEffect(() => { load(); }, [load]);
+
+  // REALTIME: so do knockout thay doi -> tai lai ngay (khong hien loading)
+  useTournamentRealtime(tournamentId, () => load(true));
 
   // ─── Tạo sơ đồ tự động ───
   // Backend TỰ ĐỘNG quyết định: nếu 2 đội/bảng ra số đẹp (16, 32...) thì dùng;

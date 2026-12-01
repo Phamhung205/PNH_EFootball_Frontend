@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Send, Loader2, MessageCircle, Lock, Trash2, RefreshCw } from 'lucide-react';
 import { chatApi } from '../../services/api';
+import { useChatRealtime, isRealtimeConnected } from '../../services/realtime';
 
 // ─────────────────────────────────────────────────────────────
 // BOX CHAT GIAI DAU
 // - Chi user da dang ky giai moi vao duoc (backend kiem tra)
-// - Polling 4s: tu dong lay tin nhan moi
+// - Realtime (SignalR): tin moi hien ngay; neu mat ket noi thi tu dung polling 5s du phong
 // Props: tournamentId, currentUser (co id, role), darkMode
 // ─────────────────────────────────────────────────────────────
 export default function TournamentChat({ tournamentId, currentUser, darkMode = true, language = 'vi' }) {
@@ -66,14 +67,29 @@ export default function TournamentChat({ tournamentId, currentUser, darkMode = t
     }
   }, [tournamentId]);
 
-  // Bat dau tai + polling khi co quyen
+  // Bat dau tai khi co quyen. Polling CHI chay du phong khi realtime chua ket noi duoc.
   useEffect(() => {
     if (canAccess !== true) return;
     loadMessages(true);
-    // Polling moi 4 giay
-    pollTimer.current = setInterval(() => loadMessages(false), 4000);
+    pollTimer.current = setInterval(() => {
+      if (!isRealtimeConnected()) loadMessages(false);
+    }, 5000);
     return () => { if (pollTimer.current) clearInterval(pollTimer.current); };
   }, [canAccess, loadMessages]);
+
+  // REALTIME: nhan tin nhan moi / tin bi xoa ngay lap tuc
+  useChatRealtime(tournamentId, {
+    enabled: canAccess === true,
+    onMessage: (m) => {
+      if (!m || !m.id) return;
+      lastIdRef.current = Math.max(lastIdRef.current, m.id);
+      const mine = String(m.userId) === String(currentUser?.id);
+      setMessages(prev => prev.some(x => x.id === m.id) ? prev : [...prev, { ...m, isMine: mine }]);
+      scrollToBottom();
+    },
+    onDeleted: ({ id }) => setMessages(prev => prev.filter(x => x.id !== id)),
+    onReconnect: () => loadMessages(false), // lay lai tin bi lo luc mat mang
+  });
 
   // Gui tin nhan
   const handleSend = async () => {
@@ -163,7 +179,7 @@ export default function TournamentChat({ tournamentId, currentUser, darkMode = t
       <div className={`flex items-center flex-wrap gap-x-2 gap-y-1.5 px-3 py-2.5 border-b ${dm ? 'border-white/8' : 'border-gray-200'}`}>
         <MessageCircle size={16} className="text-cyan-400 shrink-0" />
         <h3 className={`text-sm font-bold shrink-0 ${dm ? 'text-white' : 'text-gray-800'}`}>{tr('Chat Giải Đấu', 'Tournament Chat')}</h3>
-        <span className={`hidden sm:inline text-xs ${dm ? 'text-slate-500' : 'text-slate-400'}`}>{tr('· Tự cập nhật', '· Auto-refresh')}</span>
+        <span className={`hidden sm:inline text-xs ${dm ? 'text-slate-500' : 'text-slate-400'}`}>{tr('· Realtime', '· Realtime')}</span>
         {/* Admin/BTC: nut copy link chia se chat */}
         {isAdminBtc && (
           <button onClick={() => {

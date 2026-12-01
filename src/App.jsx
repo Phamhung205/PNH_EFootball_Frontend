@@ -25,6 +25,7 @@ import TeamManager from './pages/tournament/TeamManager';
 import GroupSetup from './pages/dashboard/GroupSetup';
 import Schedule from './pages/tournament/Schedule';
 import Standings from './pages/dashboard/Standings';
+import { useTournamentRealtime } from './services/realtime';
 import KnockoutBracket from './pages/tournament/KnockoutBracket';
 import ExportPage from './pages/tournament/ExportPage';
 import FeePage from './pages/tournament/FeePage';
@@ -968,6 +969,19 @@ const App = () => {
     activeTournamentId,
     loadTournamentDetail,
   ]);
+
+  // REALTIME: ti so / lich / bang xep hang thay doi -> tai lai am tham (khong nhay man hinh)
+  useTournamentRealtime(
+    activeTournamentId,
+    () => {
+      if (activeTournamentId) {
+        loadTournamentDetail(
+          activeTournamentId,
+          { silent: true }
+        );
+      }
+    }
+  );
 
   const fullActiveTournament =
     useMemo(() => {
