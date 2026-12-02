@@ -126,7 +126,11 @@ function normTournament(t) {
     description: t.description ?? t.Description ?? '',
     maxTeams: t.maxTeams ?? t.MaxTeams ?? 16,
     startDate: t.startDate ?? t.StartDate ?? null,
-    logo: t.logoUrl ?? t.LogoUrl ?? t.logo ?? '',
+    // Link noi bo (/api/...) -> them dia chi backend de <img> tai duoc
+    logo: (() => {
+      const l = t.logoUrl ?? t.LogoUrl ?? t.logo ?? '';
+      return typeof l === 'string' && l.startsWith('/api/') ? `${API_BASE}${l}` : l;
+    })(),
     // Co cho phep dang ky tham du khong (cho nut Dang ky)
     allowRegistration: t.allowRegistration ?? t.AllowRegistration ?? false,
     season: t.season ?? t.Season ?? '',
