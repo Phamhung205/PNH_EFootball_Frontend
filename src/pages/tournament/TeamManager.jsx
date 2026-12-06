@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Users, Plus, Edit3, Trash2, X, Save, Upload, Loader2, Download, Search, Check, Zap, ClipboardList, AlertCircle } from 'lucide-react';
-import { teamApi } from '../../services/api';
+import { teamApi, registrationApi } from '../../services/api';
 
 const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onReload }) => {
   const tr = (vi, en) => (language === 'en' ? en : vi);
@@ -10,7 +10,7 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: '', logo: '', shortName: '' });
+  const [form, setForm] = useState({ name: '', logo: '', shortName: '', registrationId: '' });
   const [imgErr, setImgErr] = useState(false);
   const [logoTab, setLogoTab] = useState('url');
   const [saving, setSaving] = useState(false);
@@ -36,6 +36,16 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
   const [bulkSaving, setBulkSaving] = useState(false);
   const [bulkErr, setBulkErr] = useState('');
   const [bulkDone, setBulkDone] = useState('');
+
+  // ── Gan nguoi choi: chon tu danh sach nguoi DA DANG KY giai nay ──
+  const [registrants, setRegistrants] = useState([]);   // [{ id, userName, status, teamId }]
+  const loadRegistrants = async () => {
+    if (!isAdmin || !tournamentId) return;
+    try { setRegistrants(await registrationApi.list(tournamentId)); } catch { /* khong co quyen / loi mang: bo qua */ }
+  };
+  useEffect(() => { loadRegistrants(); }, [tournamentId, isAdmin]);
+  const ownerByTeam = {};                                // teamId -> ban ghi dang ky
+  registrants.forEach(r => { if (r.teamId) ownerByTeam[r.teamId] = r; });
 
   // Ten file -> ten doi: bo duong dan, bo duoi anh, bo so thu tu dau (vd "01-Doi A.png")
   const fileNameToTeamName = (path) => {
@@ -236,7 +246,7 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
     try {
       // Gui ca TEN va LOGO (kho ca nhan da luu san logo tung doi)
       const items = picks.map(p => ({ name: p.name, logoUrl: p.logo || null })).filter(x => x.name);
-      await teamApi.createBulk(tournamentId, items);
+      await teamApi.createBulk(tournamentId, items, { allowDuplicates: true });   // cho phep them lai cung 1 CLB
       // Thanh cong -> dong popup + xoa lua chon ngay
       setShowLibrary(false);
       setLibSelected({});
@@ -267,6 +277,10 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
   });
   const selectedCount = Object.keys(libSelected).length;
 
+  // Nguoi co the gan: chua co doi (+ nguoi dang duoc gan cho doi dang sua / dang chon)
+  const assignable = registrants.filter(r =>
+    !r.teamId || String(r.id) === String(form.registrationId) || (editing && ownerByTeam[editing.id]?.id === r.id));
+
   const card = dm ? 'bg-white/5 border-white/10' : 'bg-white border-slate-200 shadow-sm';
   const dim = dm ? 'text-slate-400' : 'text-slate-500';
 
@@ -276,14 +290,14 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ name: '', logo: '', shortName: '' });
+    setForm({ name: '', logo: '', shortName: '', registrationId: '' });
     setImgErr(false); setLogoTab('url'); setErr('');
     setShowModal(true);
   };
 
   const openEdit = (t) => {
     setEditing(t);
-    setForm({ name: t.name, logo: t.logo || '', shortName: t.shortName || '' });
+    setForm({ name: t.name, logo: t.logo || '', shortName: t.shortName || '', registrationId: ownerByTeam[t.id]?.id ?? '' });
     setImgErr(false);
     setLogoTab(t.logo && t.logo.startsWith('data:') ? 'file' : 'url');
     setErr('');
@@ -297,11 +311,22 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
     try {
       if (editing) {
         await teamApi.update(editing.id, { name: form.name.trim(), logo: form.logo, shortName: form.shortName?.trim() || null });
+        // Doi nguoi choi duoc gan (bo gan nguoi cu truoc, roi gan nguoi moi)
+        const oldRegId = ownerByTeam[editing.id]?.id ?? null;
+        const newRegId = form.registrationId ? Number(form.registrationId) : null;
+        if (oldRegId !== newRegId) {
+          if (oldRegId) await registrationApi.unassign(oldRegId);
+          if (newRegId) await registrationApi.assign(newRegId, editing.id);
+        }
       } else {
-        await teamApi.create(tournamentId, { name: form.name.trim(), logo: form.logo, shortName: form.shortName?.trim() || null });
+        await teamApi.create(tournamentId, {
+          name: form.name.trim(), logo: form.logo, shortName: form.shortName?.trim() || null,
+          registrationId: form.registrationId ? Number(form.registrationId) : null,
+        });
       }
       setShowModal(false);
       await reload();
+      loadRegistrants();
     } catch (e) {
       // Cham gioi han so doi cua goi -> goi y dang ky goi
       if (e?.code === 'PLAN_LIMIT_TEAMS') {
@@ -319,6 +344,7 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
     try {
       await teamApi.remove(id);
       await reload();
+      loadRegistrants();
     } catch (e) {
       alert(tr('Lỗi xóa: ','Delete error: ') + e.message);
     }
@@ -478,6 +504,9 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
                   {renderLogo(team.logo)}
                 </div>
                 <p className={`text-sm font-black leading-tight ${dm ? 'text-white' : 'text-slate-900'}`}>{team.name}</p>
+                {ownerByTeam[team.id] && (
+                  <p className="text-[11px] font-semibold text-cyan-400 truncate max-w-full">👤 {ownerByTeam[team.id].userName}</p>
+                )}
               </div>
             </div>
           ))}
@@ -533,6 +562,32 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
                 placeholder={tr("VD: Đội Bóng A...","e.g. Team A...")}
                 className="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white placeholder-slate-500 text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all" />
             </div>
+
+            {/* Gan nguoi choi: chon tu nhung nguoi da dang ky giai nay */}
+            {isAdmin && (
+              <div>
+                <label className="block text-xs font-black uppercase tracking-wider text-slate-400 mb-1.5">
+                  {tr('Gán Người Chơi', 'Assign Player')}
+                  <span className="normal-case font-medium text-slate-500 ml-1">{tr('(tuỳ chọn)', '(optional)')}</span>
+                </label>
+                <select value={form.registrationId}
+                  onChange={e => setForm(p => ({ ...p, registrationId: e.target.value }))}
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-950 text-white text-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+                  <option value="">{tr('— Chưa gán —', '— Not assigned —')}</option>
+                  {assignable.map(r => (
+                    <option key={r.id} value={r.id}>
+                      {r.userName || `#${r.id}`}{r.status === 'Approved' ? ' ✓' : ''}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-[10px] text-slate-500 mt-1">
+                  {registrants.length === 0
+                    ? tr('Giải này chưa có ai đăng ký.', 'Nobody has registered for this tournament yet.')
+                    : tr('Chỉ hiện người đã đăng ký giải và chưa có đội. Một CLB có thể thêm nhiều lần cho nhiều người.',
+                         'Only registered players without a team are listed. The same club can be added several times for different players.')}
+                </p>
+              </div>
+            )}
 
             {/* Ten viet tat — dung khi IN ANH LICH THI DAU cho gon, tranh ten dai
                 lam tran anh. Neu bo trong: khi in anh chi hien logo, khong hien ten. */}
@@ -618,12 +673,13 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
                   {filteredLibrary.map((item, i) => {
                     const key = (item.name || '').toLowerCase();
                     const picked = !!libSelected[key];
-                    const alreadyIn = teams.some(t => (t.name || '').toLowerCase() === key);
+                    // So lan CLB nay da co trong giai (tinh ca ten da them hau to "(2)", "(Ten nguoi)")
+                    const inCount = teams.filter(t => { const n = (t.name || '').toLowerCase(); return n === key || n.startsWith(key + ' ('); }).length;
+                    const alreadyIn = inCount > 0;
                     return (
-                      <button key={i} onClick={() => !alreadyIn && toggleLibTeam(item)} disabled={alreadyIn}
+                      <button key={i} onClick={() => toggleLibTeam(item)}
                         className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all ${
-                          alreadyIn ? 'opacity-40 cursor-not-allowed border-slate-700 bg-slate-800/30'
-                          : picked ? 'border-cyan-400 bg-cyan-500/15'
+                          picked ? 'border-cyan-400 bg-cyan-500/15'
                           : dm ? 'border-slate-700 bg-slate-800/40 hover:border-slate-600' : 'border-slate-200 bg-slate-50 hover:border-slate-300'}`}>
                         <div className="w-9 h-9 rounded-lg bg-slate-700/50 flex items-center justify-center shrink-0 overflow-hidden text-base">
                           {(item.logoUrl || item.logo)
@@ -633,10 +689,10 @@ const TeamManager = ({ tournament, darkMode, language, isAdmin, onUpdate, onRelo
                         <div className="flex-1 min-w-0">
                           <div className={`text-sm font-bold truncate ${dm ? 'text-white' : 'text-slate-900'}`}>{item.name}</div>
                           <div className={`text-[10px] truncate ${dm ? 'text-slate-500' : 'text-slate-400'}`}>
-                            {alreadyIn ? tr('Đã có trong giải','Already in tournament') : tr('Trong kho của bạn', 'In your library')}
+                            {alreadyIn ? tr(`Đã có ${inCount} lần — chọn để thêm nữa`, `Already ${inCount}× — pick to add again`) : tr('Trong kho của bạn', 'In your library')}
                           </div>
                         </div>
-                        {picked && !alreadyIn && (
+                        {picked && (
                           <div className="w-5 h-5 rounded-full bg-cyan-500 flex items-center justify-center shrink-0">
                             <Check size={13} className="text-white" />
                           </div>

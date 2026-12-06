@@ -330,10 +330,10 @@ export const teamApi = {
     const list = unwrap(data) || [];
     return Array.isArray(list) ? list.map(normTeam) : [];
   },
-  create: async (tournamentId, { name, logo, shortName }) => {
+  create: async (tournamentId, { name, logo, shortName, registrationId }) => {
     const data = await request(`/api/tournaments/${tournamentId}/teams`, {
       method: 'POST',
-      body: JSON.stringify({ name, logoUrl: logo, shortName }),
+      body: JSON.stringify({ name, logoUrl: logo, shortName, registrationId: registrationId || null }),
     });
     return normTeam(unwrap(data));
   },
@@ -381,11 +381,12 @@ export const teamApi = {
   // items co the la:
   //   - mang chuoi ten:      ['Doi A', 'Doi B']
   //   - mang doi tuong:      [{ name: 'Doi A', logoUrl: 'data:image/...' }]
-  createBulk: async (tournamentId, items) => {
+  createBulk: async (tournamentId, items, opts = {}) => {
     const list = Array.isArray(items) ? items : [];
     const body = (list.length > 0 && typeof list[0] === 'object')
       ? { teams: list.map(x => ({ name: x.name, logoUrl: x.logoUrl || x.logo || null })) }
       : { names: list };
+    if (opts.allowDuplicates) body.allowDuplicates = true;   // cho phep them lai cung 1 CLB
     const data = await request(`/api/tournaments/${tournamentId}/teams/bulk`, {
       method: 'POST',
       body: JSON.stringify(body),
@@ -420,6 +421,7 @@ export const matchApi = {
     request(`/api/tournaments/${tournamentId}/matches/random`, {
       method: 'POST',
       body: JSON.stringify({ type }),
+      timeoutMs: 180000,   // tao lich 2 luot nhieu doi co the lau hon 60s tren may chu yeu
     }),
   updateScore: (matchId, homeScore, awayScore) =>
     request(`/api/matches/${matchId}/score`, {
@@ -555,6 +557,15 @@ export const registrationApi = {
     });
     return true;
   },
+  // Admin/BTC: gan 1 nguoi da dang ky vao 1 doi / bo gan
+  assign: async (registrationId, teamId) => {
+    await request(`/api/Registration/${registrationId}/assign`, { method: 'PUT', body: JSON.stringify({ teamId }) });
+    return true;
+  },
+  unassign: async (registrationId) => {
+    await request(`/api/Registration/${registrationId}/unassign`, { method: 'PUT' });
+    return true;
+  },
   // Lay doi kem ten nguoi duoc gan (cho phan chia bang)
   teamAssignments: async (tournamentId) => {
     const data = await request(`/api/Registration/${tournamentId}/team-assignments`);
@@ -651,6 +662,41 @@ export const tiktokApi = {
     responseType: 'blob',
     timeoutMs: 150000,
   }),
+};
+
+// ─── Dang bai len Fanpage Facebook (chi admin he thong) ──────────────────────
+export const facebookApi = {
+  // Server da cau hinh Facebook chua?
+  async status() {
+    const res = await fetch(`${API_BASE}/api/Facebook/status`, { headers: authHeaders() });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.message || `Lỗi ${res.status}`);
+    return !!data.configured;
+  },
+  // Gui anh (Blob) + caption len backend -> backend dang len Facebook
+  async postImage(blob, caption) {
+    const fd = new FormData();
+    fd.append('image', blob, blob.type === 'image/jpeg' ? 'pnh.jpg' : 'pnh.png');
+    fd.append('caption', caption || '');
+    const headers = {};
+    const token = getToken();
+    if (token) headers['Authorization'] = `Bearer ${token}`;   // KHONG dat Content-Type: trinh duyet tu them boundary
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90000);
+    try {
+      const res = await fetch(`${API_BASE}/api/Facebook/post-image`, { method: 'POST', headers, body: fd, signal: controller.signal });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+      if (res.status === 403) throw new Error('Chỉ admin hệ thống mới được đăng Facebook.');
+      if (!res.ok || data.success === false) throw new Error(data.message || `Lỗi ${res.status}`);
+      return data;
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error('Quá thời gian chờ. Thử lại nhé.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  },
 };
 
 export default { authApi, userApi, registrationApi, tournamentApi, teamApi, groupApi, matchApi, standingApi, knockoutApi, chatApi, feeApi, tiktokApi };

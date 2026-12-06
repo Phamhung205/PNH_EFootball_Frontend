@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Calendar, Swords, Clock, CheckCircle2, Download, Trash2, ChevronDown } from 'lucide-react';
 import { captureAndSave } from '../../utils/exportImage';
+import FacebookPostButton, { buildScheduleCaption } from '../../components/FacebookPostButton';
 
 import { matchApi } from '../../services/api';
 import { useTournamentRealtime } from '../../services/realtime';
@@ -356,6 +357,11 @@ export default function Schedule({ tournament, darkMode, language, isAdmin, onUp
         (m) => (m.roundNumber ?? 0) < 100
       );
       setMatches(groupStageMatches);
+      // Lich lon (vd 2 luot nhieu doi = hang nghin tran): mac dinh chi hien 1 vong de trinh duyet khong bi lag
+      if (!silent && groupStageMatches.length > 80) {
+        const firstRound = getAllRounds(groupStageMatches)[0];
+        if (firstRound !== undefined) setActiveRound((prev) => (prev === 'all' ? String(firstRound) : prev));
+      }
       const list2 = groupStageMatches;
       // TU DONG phat hien lich la 1 hay 2 luot (de nut hien dung sau khi tai lai).
       // 2 luot = co cap doi gap nhau >= 2 lan (san nha + san khach).
@@ -386,6 +392,16 @@ export default function Schedule({ tournament, darkMode, language, isAdmin, onUp
   useTournamentRealtime(tournamentId, () => fetchMatches(true));
 
   const allRounds = useMemo(() => getAllRounds(matches), [matches]);
+
+  // Vong se dang Facebook: dang xem 1 vong -> vong do; dang xem "tat ca" -> vong lon nhat da co ti so
+  const fbRound = useMemo(() => {
+    if (activeRound !== 'all') return String(activeRound);
+    const hasScore = (m) => m.homeScore !== null && m.homeScore !== undefined && m.awayScore !== null && m.awayScore !== undefined;
+    const pool = matches.some(hasScore) ? matches.filter(hasScore) : matches;
+    const num = (r) => parseInt(String(r).replace(/\D/g, ''), 10) || 0;
+    const rs = [...new Set(pool.map((m) => String(m.round)))].sort((a, b) => num(a) - num(b));
+    return rs.length ? rs[rs.length - 1] : '';
+  }, [matches, activeRound]);
   const filtered = useMemo(() => {
     if (activeRound === 'all') return matches;
     return matches.filter((m) => String(m.round) === String(activeRound));
@@ -590,6 +606,17 @@ export default function Schedule({ tournament, darkMode, language, isAdmin, onUp
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-500/90 hover:bg-red-600 text-white text-xs font-bold transition-all shadow-md active:scale-95">
               <Trash2 size={14} /> {tr('Xóa Lịch','Clear Schedule')}
             </button>
+          )}
+          {matches.length > 0 && fbRound && (
+            <FacebookPostButton language={language} disabled={exporting}
+              label={tr('Đăng Facebook', 'Post to Facebook')}
+              run={() => handleDownloadImage(fbRound)}
+              caption={() => buildScheduleCaption(
+                exportName,
+                String(fbRound).replace(/\D/g, '') || String(fbRound),
+                matches.filter((m) => String(m.round) === String(fbRound)),
+                (id) => getTeam(teams, id)?.name || '?'
+              )} />
           )}
           {matches.length > 0 && (
             <div className="relative">
