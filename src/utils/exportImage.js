@@ -226,6 +226,23 @@ function withTimeout(promise, ms) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
 }
 
+// ─── 4b. CHE DO "LAY ANH" (de dang Facebook) ───────────────────────────────
+// Khi dang bat, captureAndSave KHONG tai file ma dua anh (Blob) cho _sink.
+// Nho vay moi trang tai su dung nguyen ham xuat anh co san cua no (da xu ly layout rieng).
+let _sink = null;
+
+/**
+ * Chay mot ham xuat anh co san (run) o che do lay anh, tra ve Blob anh (hoac null neu loi).
+ * @param {() => Promise<any>} run
+ * @returns {Promise<Blob|null>}
+ */
+export async function captureViaSink(run) {
+  let blob = null;
+  _sink = (b) => { blob = b; };
+  try { await run(); } catch (e) { console.error('captureViaSink error:', e); blob = null; } finally { _sink = null; }
+  return blob;
+}
+
 // ─── 5. HAM CHINH: CHUP VA LUU ───────────────────────────────────────────────
 
 /**
@@ -266,6 +283,18 @@ export async function captureAndSave(el, opts = {}) {
       snapdom(el, { scale, backgroundColor: background }),
       isMobileDevice() ? 40_000 : 120_000
     );
+
+    // Che do lay anh (dang Facebook): tra Blob, khong tai file / khong mo lop phu iOS
+    if (_sink) {
+      const canvas = await result.toCanvas();
+      const useJpeg = canvas.width * canvas.height > 1_000_000;
+      const mime = useJpeg ? 'image/jpeg' : 'image/png';
+      const blob = await new Promise(res => canvas.toBlob(res, mime, useJpeg ? 0.92 : undefined));
+      canvas.width = canvas.height = 0;   // tra bo nho
+      if (!blob) throw new Error('toBlob tra ve rong');
+      _sink(blob);
+      return true;
+    }
 
     if (needsLongPressSave()) {
       // ── iOS/iPadOS: Safari chan tai file tu dong ──
