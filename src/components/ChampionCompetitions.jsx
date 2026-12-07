@@ -1,7 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { competitionApi } from '../services/api';
 
-export const competitions = [
+// 13 giai mac dinh (logo la file trong /public). Dung khi chua tai duoc danh sach tu may chu.
+const DEFAULT_COMPETITIONS = [
   ['Premier League', '01_Premier_League_Inspired.png'],
   ['LaLiga', '02_LaLiga_Inspired.png'],
   ['Bundesliga', '03_Bundesliga_Inspired.png'],
@@ -17,14 +19,63 @@ export const competitions = [
   ['Conference League', '13_Conference_League_Inspired.png'],
 ];
 
-const normalize = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+// Danh sach HIEN TAI [ten, logo]: ban dau = mac dinh; sau khi tai tu may chu se duoc thay the
+// (Admin them/sua/xoa trong muc "GIAI HE THONG"). Giu nguyen ten bien de cac trang cu van dung duoc.
+export const competitions = DEFAULT_COMPETITIONS.map(([name, file]) => [name, file]);
+
+const normalize = (name) => {
+  const raw = String(name || '').toLowerCase();
+  const plain = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]/g, '');
+  return plain || raw.trim();
+};
+
+const DEFAULT_FILE = new Map(DEFAULT_COMPETITIONS.map(([name, file]) => [normalize(name), file]));
+
+// src cho <img>: file trong /public hoac link tuyet doi (logo Admin tu tai len)
+export const logoSrc = (file) => (!file ? null : /^(https?:|data:|\/)/i.test(file) ? file : `/${file}`);
 
 export const getCompetitionLogo = (name) => {
   const competition = competitions.find(([label]) => normalize(label) === normalize(name));
-  return competition ? `/${competition[1]}` : null;
+  return competition && competition[1] ? logoSrc(competition[1]) : null;
 };
 
+// ── Tai danh sach tu may chu (1 lan / 60 giay, khong tai trung) ──
+const listeners = new Set();
+let inflight = null;
+let loadedAt = 0;
+
+export function loadCompetitions(force = false) {
+  if (!force && Date.now() - loadedAt < 60000) return Promise.resolve(competitions);
+  if (inflight) return inflight;
+  inflight = competitionApi.list()
+    .then((items) => {
+      if (Array.isArray(items)) {
+        const next = items.map((item) => [item.name, item.logo || DEFAULT_FILE.get(normalize(item.name)) || '']);
+        competitions.splice(0, competitions.length, ...next);
+        loadedAt = Date.now();
+        listeners.forEach((fn) => fn());
+      }
+      return competitions;
+    })
+    .catch(() => competitions)   // loi mang / backend chua cap nhat: giu danh sach hien co
+    .finally(() => { inflight = null; });
+  return inflight;
+}
+
+/** Hook: tai danh sach giai he thong va tu ve lai khi co thay doi. */
+export function useCompetitions() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const fn = () => setTick((t) => t + 1);
+    listeners.add(fn);
+    loadCompetitions();
+    return () => { listeners.delete(fn); };
+  }, []);
+  return competitions;
+}
+
 export default function ChampionCompetitions({ darkMode, language, available = [], selected, onSelect }) {
+  useCompetitions();
   const english = language === 'en';
   const stripRef = useRef(null);
   const scroll = (direction) => {
@@ -61,7 +112,7 @@ export default function ChampionCompetitions({ darkMode, language, available = [
               className={`flex h-9 sm:h-10 shrink-0 snap-start items-center justify-center gap-2 rounded-lg border px-3 sm:px-4 text-xs font-bold whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-400 ${selected === value
                 ? 'border-amber-300 bg-gradient-to-b from-amber-200 to-amber-300 text-slate-950'
                 : darkMode ? 'border-cyan-900/50 bg-[#06111e] text-slate-300 hover:border-amber-400/60' : 'border-slate-200 bg-white text-slate-600 hover:border-amber-500'}`}>
-              {file && <img src={`/${file}`} alt="" loading="lazy" width="28" height="28" className="h-6 w-6 sm:h-7 sm:w-7 shrink-0 object-contain" />}
+              {file && <img src={logoSrc(file)} alt="" loading="lazy" width="28" height="28" className="h-6 w-6 sm:h-7 sm:w-7 shrink-0 object-contain" />}
               <span>{name}</span>
             </button>
           ))}

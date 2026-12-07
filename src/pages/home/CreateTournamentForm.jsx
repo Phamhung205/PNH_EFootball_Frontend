@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { competitions } from '../../components/ChampionCompetitions';
+import { competitions, useCompetitions, logoSrc } from '../../components/ChampionCompetitions';
 import { prepareLogo, LOGO_HINT_VI, LOGO_HINT_EN } from '../../utils/logoUpload';
 import { Trophy, Layers, Swords, Calendar, CheckCircle2, AlertCircle, ArrowRight, Upload, Link as LinkIcon, Lock, CreditCard } from 'lucide-react';
 
@@ -15,6 +15,7 @@ const CreateTournamentForm = ({ darkMode, language, onCreated, onCancel, userPla
   const tr = (vi, en) => (language === 'en' ? en : vi);
   const FORMATS = buildFormats(tr);
   const [name, setName]     = useState('');
+  useCompetitions();   // danh sach giai he thong (Admin chinh sua duoc)
   const [systemCompetition, setSystemCompetition] = useState('');
   const [logo, setLogo]     = useState('');
   const [format, setFormat] = useState('');
@@ -186,7 +187,7 @@ const CreateTournamentForm = ({ darkMode, language, onCreated, onCancel, userPla
             className={`h-10 shrink-0 whitespace-nowrap rounded-lg border px-3 text-xs ${!systemCompetition ? 'bg-amber-300 text-slate-950 border-amber-300' : input}`}>{tr('Không gán', 'Unassigned')}</button>
           {competitions.map(([title, file]) => <button key={title} type="button" aria-pressed={systemCompetition === title}
             onClick={() => setSystemCompetition(title)} className={`flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-bold ${systemCompetition === title ? 'bg-amber-300 text-slate-950 border-amber-300' : input}`}>
-            <img src={`/${file}`} alt="" className="w-7 h-7 object-contain" />{title}
+            {file && <img src={logoSrc(file)} alt="" className="w-7 h-7 object-contain" />}{title}
           </button>)}
         </div>
         {systemCompetition && <p className="mt-2 text-xs font-bold text-amber-500">{tr('BXH nhận thành tích', 'Results category')}: {systemCompetition}</p>}

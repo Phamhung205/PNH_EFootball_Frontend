@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Trophy } from 'lucide-react';
 import { championHonorApi } from '../services/championHonorApi';
-import { getCompetitionLogo } from '../components/ChampionCompetitions';
+import { getCompetitionLogo, useCompetitions } from '../components/ChampionCompetitions';
 
 export default function ChampionProfile({ playerKey, darkMode, language, onBack }) {
+  useCompetitions();   // logo giai he thong (Admin co the doi) -> tu cap nhat
   const [player, setPlayer] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

@@ -811,7 +811,11 @@ const Layout = ({
       ? 'bg-[#050914]/95 border-white/5'
       : 'bg-white/95 border-slate-200';
 
-  const NAV_ITEMS = [
+  // Nút chỉ dành cho tài khoản ADMIN (hiện cùng hàng với Trang chủ, Giải đấu, Tin tức...)
+  const isSystemAdmin =
+    String(user?.role || '').toLowerCase() === 'admin';
+
+  const ALL_NAV_ITEMS = [
     {
       id: 'home',
       label: tr(
@@ -855,6 +859,20 @@ const Layout = ({
     },
 
     {
+      id: 'system-competitions',
+      adminOnly: true,
+      label: tr(
+        'GIẢI HỆ THỐNG',
+        'SYSTEM LEAGUES'
+      ),
+      // Màn hình lg (1024px) chật -> dùng nhãn ngắn, từ xl trở lên mới hiện đầy đủ
+      labelShort: tr(
+        'HỆ THỐNG',
+        'SYSTEM'
+      ),
+    },
+
+    {
       id: 'contact',
       label: tr(
         'LIÊN HỆ',
@@ -863,6 +881,10 @@ const Layout = ({
       isContact: true,
     },
   ];
+
+  const NAV_ITEMS = ALL_NAV_ITEMS.filter(
+    (item) => !item.adminOnly || isSystemAdmin
+  );
 
   const handleNavClick =
     (item) => {
@@ -1065,6 +1087,7 @@ const Layout = ({
                     className={`
                       relative
                       h-full
+                      whitespace-nowrap
                       px-2
                       xl:px-3
                       text-[11px]
@@ -1087,9 +1110,14 @@ const Layout = ({
                       }
                     `}
                   >
-                    {
+                    {item.labelShort ? (
+                      <>
+                        <span className="xl:hidden">{item.labelShort}</span>
+                        <span className="hidden xl:inline">{item.label}</span>
+                      </>
+                    ) : (
                       item.label
-                    }
+                    )}
 
                     {item.soon && (
                       <span

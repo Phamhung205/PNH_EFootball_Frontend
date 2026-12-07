@@ -699,4 +699,40 @@ export const facebookApi = {
   },
 };
 
+// ─── Giai gan tren he thong (Admin them/sua/xoa) ──────────────────────────────
+const normCompetition = (c) => ({
+  id: c.id ?? c.Id,
+  name: c.name ?? c.Name ?? '',
+  sortOrder: c.sortOrder ?? c.SortOrder ?? 0,
+  // Link noi bo (/api/...) -> them dia chi backend de <img> tai duoc
+  logo: (() => {
+    const l = c.logoUrl ?? c.LogoUrl ?? '';
+    return typeof l === 'string' && l.startsWith('/api/') ? `${API_BASE}${l}` : l;
+  })(),
+  hasCustomLogo: !!(c.hasCustomLogo ?? c.HasCustomLogo),
+  tournamentCount: c.tournamentCount ?? c.TournamentCount ?? 0,
+});
+
+export const competitionApi = {
+  // Cong khai: danh sach giai he thong (web dung de hien thi / chon giai)
+  list: async () => {
+    const d = await request('/api/SystemCompetitions');
+    return (d?.data || []).map(normCompetition);
+  },
+  // ADMIN: kem so giai dang gan vao moi giai he thong
+  adminList: async () => {
+    const d = await request('/api/SystemCompetitions/admin');
+    return (d?.data || []).map(normCompetition);
+  },
+  create: ({ name, logo }) =>
+    request('/api/SystemCompetitions', { method: 'POST', body: JSON.stringify({ name, logoUrl: logo ?? null }) }),
+  // logo: undefined = giu nguyen | '' = bo logo tuy chinh | data URL = logo moi
+  update: (id, { name, logo }) =>
+    request(`/api/SystemCompetitions/${id}`, { method: 'PUT', body: JSON.stringify({ name, logoUrl: logo }) }),
+  remove: (id, force = false) =>
+    request(`/api/SystemCompetitions/${id}?force=${force ? 'true' : 'false'}`, { method: 'DELETE' }),
+  move: (id, direction) =>
+    request(`/api/SystemCompetitions/${id}/move`, { method: 'POST', body: JSON.stringify({ direction }) }),
+};
+
 export default { authApi, userApi, registrationApi, tournamentApi, teamApi, groupApi, matchApi, standingApi, knockoutApi, chatApi, feeApi, tiktokApi };

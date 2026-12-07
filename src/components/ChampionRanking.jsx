@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, Crown, Medal, Trophy, Users } from 'lucide-react';
-import { getCompetitionLogo } from './ChampionCompetitions';
+import { getCompetitionLogo, useCompetitions } from './ChampionCompetitions';
 import './ChampionRanking.css';
 
 const medals = player => `🥇 ${player.gold ?? 0}  🥈 ${player.silver ?? 0}  🥉 ${player.bronze ?? 0}`;
@@ -24,6 +24,7 @@ function clubsFor(player, history) {
 }
 
 export default function ChampionRanking({ selected, ranking, loading, error, darkMode, language, onViewPlayer, competitions = [] }) {
+  useCompetitions();   // logo giai he thong (Admin co the doi) -> tu cap nhat
   const [pagination, setPagination] = useState({ selected, page: 1 });
   const page = pagination.selected === selected ? pagination.page : 1;
   const setPage = page => setPagination({ selected, page });
@@ -124,4 +125,3 @@ export default function ChampionRanking({ selected, ranking, loading, error, dar
     </section>
   );
 }
-

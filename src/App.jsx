@@ -42,6 +42,7 @@ import Permissions from './pages/admin/admin/Permissions';
 import UISettings from './pages/admin/admin/UISettings';
 import PaymentApproval from './pages/admin/admin/PaymentApproval';
 import ChampionManager from './pages/admin/admin/ChampionManager';
+import SystemCompetitionManager from './pages/admin/admin/SystemCompetitionManager';
 import TikTokDownloader from './pages/admin/admin/TikTokDownloader';
 
 import ChampionHall from './pages/ChampionHall';
@@ -2041,6 +2042,22 @@ const App = () => {
           }
         />
       );
+      break;
+
+    case 'system-competitions':
+      activeMainView =
+        String(user?.role || '').toLowerCase() === 'admin' ? (
+          <SystemCompetitionManager
+            darkMode={darkMode}
+            language={language}
+          />
+        ) : (
+          <div className="p-8 text-center opacity-70">
+            {language === 'en'
+              ? 'This section is for ADMIN only.'
+              : 'Mục này chỉ dành cho ADMIN.'}
+          </div>
+        );
       break;
 
     case 'standings':

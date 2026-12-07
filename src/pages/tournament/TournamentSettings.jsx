@@ -4,7 +4,7 @@ import { Settings, Lock, AlertTriangle, Save, Trash2, CheckCircle, Trophy, Image
 import { tournamentApi } from '../../services/api';
 import RegistrationList from './RegistrationList';
 import TournamentActions from './TournamentActions';
-import { competitions } from '../../components/ChampionCompetitions';
+import { competitions, useCompetitions, logoSrc } from '../../components/ChampionCompetitions';
 
 // value GIU NGUYEN tieng Anh (backend so sanh chuoi nay) — chi dich label
 // Phai la HAM nhan tr: neu goi tr() o cap module se loi 'tr is not defined'
@@ -73,6 +73,7 @@ export default function TournamentSettings({ tournament, darkMode, language, isA
   const FORMAT_OPTIONS = buildFormatOptions(tr);
   const [name, setName] = useState(tournament?.name || '');
   const [season, setSeason] = useState(tournament?.season || '');
+  useCompetitions();   // danh sach giai he thong (Admin chinh sua duoc)
   const [systemCompetition, setSystemCompetition] = useState(tournament?.systemCompetition || '');
   const [logo, setLogo] = useState(tournament?.logo || '');
   const [logoTab, setLogoTab] = useState('url');
@@ -302,7 +303,7 @@ export default function TournamentSettings({ tournament, darkMode, language, isA
             <div className="flex gap-2 overflow-x-auto pb-2">
               {[['', ''], ...competitions].map(([title, file]) => <button key={title} type="button" aria-pressed={systemCompetition === title} onClick={() => setSystemCompetition(title)}
                 className={`flex items-center shrink-0 gap-2 rounded-lg border px-3 py-2 text-xs font-bold ${systemCompetition === title ? 'bg-amber-300 text-slate-950 border-amber-300' : darkMode ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'}`}>
-                {file && <img src={`/${file}`} alt="" className="w-7 h-7 object-contain" />}{title || tr('Không gán', 'Unassigned')}
+                {file && <img src={logoSrc(file)} alt="" className="w-7 h-7 object-contain" />}{title || tr('Không gán', 'Unassigned')}
               </button>)}
             </div>
             <p className="mt-1 text-xs text-slate-500">{tr('Có thể lưu lựa chọn trước khi giải kết thúc. Thành tích sẽ cập nhật BXH khi hoàn tất giải.', 'Save your selection before the tournament ends. Results update the rankings when the tournament is completed.')}</p>
