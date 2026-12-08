@@ -63,6 +63,7 @@ import {
   Lock,
   Medal,
   Download,
+  Trophy,
 } from 'lucide-react';
 
 import {
@@ -175,6 +176,15 @@ const AccountLayout = ({
         label: tr(
           'Quản Lý Nhà Vô Địch',
           'Champion Management'
+        ),
+      },
+
+      {
+        id: 'system-competitions',
+        icon: Trophy,
+        label: tr(
+          'Giải Hệ Thống',
+          'System Leagues'
         ),
       },
 
@@ -2109,6 +2119,8 @@ const App = () => {
           activeAccountTab ===
             'champion-manager' ||
           activeAccountTab ===
+            'system-competitions' ||
+          activeAccountTab ===
             'tiktok-downloader'
         ) &&
         !isUserAdminAcct
@@ -2275,6 +2287,23 @@ const App = () => {
                   language
                 }
               />
+            );
+            break;
+
+          case 'system-competitions':
+            accountSubView = (
+              <Suspense
+                fallback={
+                  <div className="p-8 text-center opacity-70">
+                    {language === 'en' ? 'Loading...' : 'Đang tải...'}
+                  </div>
+                }
+              >
+                <SystemCompetitionManager
+                  darkMode={darkMode}
+                  language={language}
+                />
+              </Suspense>
             );
             break;
 

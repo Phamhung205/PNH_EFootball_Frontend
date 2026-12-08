@@ -658,6 +658,13 @@ export const AccountDropdown = ({
                 />
 
                 <Row
+                  icon={Crown}
+                  label={tr('Giải Hệ Thống', 'System Leagues')}
+                  onClick={() => go('account', 'system-competitions')}
+                  accent
+                />
+
+                <Row
                   icon={Download}
                   label={tr('Tải Video TikTok', 'TikTok Downloader')}
                   onClick={() => go('account', 'tiktok-downloader')}
