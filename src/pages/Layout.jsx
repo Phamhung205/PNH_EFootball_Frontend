@@ -771,6 +771,21 @@ export const AccountDropdown = ({
   );
 };
 
+// Vai trò ADMIN: ngoài state `user`, còn đọc từ token đăng nhập (do máy chủ cấp)
+// để nút ADMIN KHÔNG bị mất khi `user` trong bộ nhớ/localStorage lỡ thiếu role.
+const isAdminValue = (v) => String(v || '').toLowerCase() === 'admin';
+const roleIsAdminFromToken = () => {
+  try {
+    const token = localStorage.getItem('token');
+    if (!token) return false;
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const roles = payload.role ?? payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'];
+    return Array.isArray(roles) ? roles.some(isAdminValue) : isAdminValue(roles);
+  } catch {
+    return false;
+  }
+};
+
 const Layout = ({
   user,
   currentView,
@@ -813,7 +828,7 @@ const Layout = ({
 
   // Nút chỉ dành cho tài khoản ADMIN (hiện cùng hàng với Trang chủ, Giải đấu, Tin tức...)
   const isSystemAdmin =
-    String(user?.role || '').toLowerCase() === 'admin';
+    isAdminValue(user?.role) || roleIsAdminFromToken();
 
   const ALL_NAV_ITEMS = [
     {
@@ -1088,6 +1103,11 @@ const Layout = ({
                       relative
                       h-full
                       whitespace-nowrap
+                      outline-none
+                      focus:outline-none
+                      focus-visible:ring-1
+                      focus-visible:ring-inset
+                      focus-visible:ring-cyan-400/50
                       px-2
                       xl:px-3
                       text-[11px]
@@ -1452,6 +1472,8 @@ const Layout = ({
                 p-4
                 shadow-2xl
                 lg:hidden
+                overflow-y-auto
+                overscroll-contain
 
                 ${
                   dm
@@ -1459,6 +1481,11 @@ const Layout = ({
                     : 'bg-white border-slate-200'
                 }
               `}
+              style={{
+                // Chừa chỗ cho thanh tiêu đề (64px) + thanh tab dưới (68px) -> luôn cuộn được tới mục cuối
+                maxHeight:
+                  'calc(100dvh - 150px)',
+              }}
             >
               {NAV_ITEMS.map(
                 (item) => (
@@ -1497,6 +1524,12 @@ const Layout = ({
                     {
                       item.label
                     }
+
+                    {item.adminOnly && (
+                      <span className="text-[9px] px-1.5 py-0.5 rounded border border-amber-400/30 bg-amber-400/10 text-amber-400">
+                        ADMIN
+                      </span>
+                    )}
 
                     {item.soon && (
                       <span

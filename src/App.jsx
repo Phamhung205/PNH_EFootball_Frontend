@@ -8,6 +8,8 @@ import React, {
   useMemo,
   useCallback,
   useEffect,
+  lazy,
+  Suspense,
 } from 'react';
 
 import Layout from './pages/Layout';
@@ -42,7 +44,10 @@ import Permissions from './pages/admin/admin/Permissions';
 import UISettings from './pages/admin/admin/UISettings';
 import PaymentApproval from './pages/admin/admin/PaymentApproval';
 import ChampionManager from './pages/admin/admin/ChampionManager';
-import SystemCompetitionManager from './pages/admin/admin/SystemCompetitionManager';
+// Trang quản lý giải hệ thống chỉ ADMIN dùng -> chỉ tải khi mở (không làm nặng trang cho người khác)
+const SystemCompetitionManager = lazy(
+  () => import('./pages/admin/admin/SystemCompetitionManager')
+);
 import TikTokDownloader from './pages/admin/admin/TikTokDownloader';
 
 import ChampionHall from './pages/ChampionHall';
@@ -2047,10 +2052,20 @@ const App = () => {
     case 'system-competitions':
       activeMainView =
         String(user?.role || '').toLowerCase() === 'admin' ? (
-          <SystemCompetitionManager
-            darkMode={darkMode}
-            language={language}
-          />
+          <Suspense
+            fallback={
+              <div className="p-8 text-center opacity-70">
+                {language === 'en'
+                  ? 'Loading...'
+                  : 'Đang tải...'}
+              </div>
+            }
+          >
+            <SystemCompetitionManager
+              darkMode={darkMode}
+              language={language}
+            />
+          </Suspense>
         ) : (
           <div className="p-8 text-center opacity-70">
             {language === 'en'
