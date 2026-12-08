@@ -1983,6 +1983,13 @@ const Layout = ({
           }}
         >
           {children}
+
+          {/* Dấu phiên bản: so sánh máy tính và điện thoại để biết điện thoại đang chạy bản nào */}
+          {isLoggedIn && (
+            <div className="pb-3 pt-1 text-center text-[10px] opacity-30 select-text">
+              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev'}
+            </div>
+          )}
         </div>
       </main>
 
