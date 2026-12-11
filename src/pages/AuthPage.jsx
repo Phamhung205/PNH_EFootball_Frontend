@@ -497,6 +497,37 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
 
   const handleGoogleError = () => setError('Không thể đăng nhập bằng Google. Vui lòng thử lại.');
 
+  /* ── Chẩn đoán nút Google ──
+     Nút Google thật nằm trong 1 iframe TRONG SUỐT phủ lên nút hiển thị. Nếu iframe không tải được
+     (thiếu Client ID, địa chỉ web chưa được Google cho phép, bị AdBlock/chống theo dõi chặn...)
+     thì bấm vào sẽ KHÔNG có phản hồi gì. Đoạn này phát hiện và báo rõ lý do cho người dùng. */
+  const googleBoxRef = useRef(null);
+  const [googleHint, setGoogleHint] = useState('');
+  const GOOGLE_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+
+  useEffect(() => {
+    if (!GOOGLE_ID) {
+      setGoogleHint('Chưa cấu hình đăng nhập Google (thiếu VITE_GOOGLE_CLIENT_ID trên Vercel).');
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      if (!googleBoxRef.current?.querySelector('iframe')) {
+        console.warn('[Google] Nút đăng nhập chưa tải. Địa chỉ hiện tại:', window.location.origin);
+        setGoogleHint('Nút Google chưa tải được. Hãy tắt AdBlock/chống theo dõi cho trang này hoặc thử cửa sổ ẩn danh.');
+      }
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [GOOGLE_ID]);
+
+  // Bấm vào ô Google mà iframe chưa có -> sự kiện rơi xuống đây (iframe thật sẽ tự nhận khi đã tải)
+  const handleGoogleBoxClick = () => {
+    if (!googleBoxRef.current?.querySelector('iframe')) {
+      setError(GOOGLE_ID
+        ? 'Nút Google chưa sẵn sàng. Vui lòng đợi vài giây, tắt AdBlock hoặc thử cửa sổ ẩn danh.'
+        : 'Đăng nhập Google chưa được cấu hình.');
+    }
+  };
+
   /* ── Gửi OTP đặt lại mật khẩu ── */
   const handleSendResetOtp = async (e) => {
     e.preventDefault();
@@ -818,20 +849,28 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
               <div className={[mainContentClass, 'flex flex-col gap-3 mb-6 relative z-20'].join(' ')}>
 
                 {/* Google */}
-                <div className="
+                <div
+                  onClick={handleGoogleBoxClick}
+                  className="
                   relative flex items-center justify-center w-full h-[46px]
                   rounded-xl border border-slate-700/50 bg-[#131B2C]/75
                   hover:bg-slate-800/80 transition-colors overflow-hidden cursor-pointer group
                   shadow-[0_0_20px_rgba(34,211,238,0.15)]
                 ">
-                  <div className="absolute inset-0 opacity-0 z-10 w-full h-full flex items-center justify-center scale-[3]">
-                    <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
+                  <div ref={googleBoxRef} className="absolute inset-0 opacity-0 z-10 w-full h-full flex items-center justify-center scale-[3]">
+                    {GOOGLE_ID && <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />}
                   </div>
                   <GoogleIcon />
                   <span className="text-[14px] font-semibold text-slate-300 group-hover:text-white transition-colors">
                     Google
                   </span>
                 </div>
+                {googleHint && (
+                  <p className="-mt-1 text-center text-[11px] leading-snug text-amber-400">
+                    {googleHint}
+                    <span className="block opacity-60 break-all">{window.location.origin}</span>
+                  </p>
+                )}
 
                 {/* Facebook */}
                 <button

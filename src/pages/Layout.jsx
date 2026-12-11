@@ -1001,7 +1001,7 @@ const Layout = ({
             items-center
             gap-3
             lg:gap-4
-            lg:w-[25%]
+            shrink-0
             cursor-pointer
             group
           "
@@ -1081,13 +1081,14 @@ const Layout = ({
           <nav
             className="
               hidden
-              lg:flex
+              xl:flex
               flex-1
+              min-w-0
               items-center
               justify-center
               h-full
-              gap-2
-              xl:gap-6
+              gap-0
+              2xl:gap-1
             "
           >
             {NAV_ITEMS.map(
@@ -1108,6 +1109,7 @@ const Layout = ({
                     }
                     className={`
                       relative
+                      flex-none
                       h-full
                       whitespace-nowrap
                       outline-none
@@ -1115,10 +1117,10 @@ const Layout = ({
                       focus-visible:ring-1
                       focus-visible:ring-inset
                       focus-visible:ring-cyan-400/50
-                      px-2
-                      xl:px-3
-                      text-[11px]
-                      xl:text-[12px]
+                      px-1
+                      2xl:px-2
+                      text-[10px]
+                      2xl:text-[12px]
                       font-bold
                       uppercase
                       tracking-wider
@@ -1149,9 +1151,10 @@ const Layout = ({
                     {item.soon && (
                       <span
                         className={`
-                          absolute
-                          top-4
-                          -right-2
+                          ml-1
+                          mt-3
+                          self-start
+                          shrink-0
                           text-[8px]
                           px-1
                           py-0.5
@@ -1199,8 +1202,8 @@ const Layout = ({
             justify-end
             gap-2
             sm:gap-3
-            lg:gap-6
-            lg:w-[25%]
+            lg:gap-4
+            shrink-0
           "
         >
           {!isLoggedIn ? (
@@ -1302,6 +1305,7 @@ const Layout = ({
                   flex
                   items-center
                   gap-1
+                  shrink-0
                   transition-colors
 
                   ${
@@ -1344,6 +1348,7 @@ const Layout = ({
                 }
                 className={`
                   flex
+                  shrink-0
                   p-1
                   sm:p-1.5
                   rounded-lg
@@ -1381,7 +1386,7 @@ const Layout = ({
                   w-[1px]
                   h-6
                   hidden
-                  lg:block
+                  xl:block
 
                   ${
                     dm
@@ -1394,7 +1399,7 @@ const Layout = ({
               <div
                 className="
                   hidden
-                  lg:flex
+                  xl:flex
                   items-center
                   gap-2
                   lg:gap-3
@@ -1435,7 +1440,7 @@ const Layout = ({
               {String(user?.role || '').toLowerCase() === 'admin' && <AdminNotifications key={user?.id || user?.email} darkMode={dm} language={language} />}
               <button
                 className={`
-                  lg:hidden
+                  xl:hidden
                   p-1
                   ml-1
 
@@ -1471,6 +1476,7 @@ const Layout = ({
               className={`
                 absolute
                 top-[64px]
+                lg:top-[72px]
                 left-0
                 w-full
                 border-b
@@ -1478,7 +1484,7 @@ const Layout = ({
                 flex-col
                 p-4
                 shadow-2xl
-                lg:hidden
+                xl:hidden
                 overflow-y-auto
                 overscroll-contain
 
