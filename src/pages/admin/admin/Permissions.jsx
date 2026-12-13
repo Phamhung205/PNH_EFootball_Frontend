@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Crown, Eye, Check, X, Shield, Trash2, RefreshCw,
-  Users, AlertCircle, Search, User as UserIcon, Wrench, UserPlus, Mail
+  Users, AlertCircle, Search, User as UserIcon, Wrench, UserPlus, Mail,
+  KeyRound, Copy, Loader2
 } from 'lucide-react';
 import { userApi } from '../../../services/api';
 
@@ -237,6 +239,46 @@ export default function Permissions({ darkMode = true, language = 'vi' }) {
     } finally {
       setBusyId(null);
     }
+  };
+
+  // ─── Cap lai mat khau (ADMIN) — thay cho OTP "quen mat khau" ───
+  const trp = (vi, en) => (language === 'en' ? en : vi);
+  const [pwTarget, setPwTarget] = useState(null);   // nguoi dang duoc cap lai mat khau
+  const [pwManual, setPwManual] = useState(false);  // tu dat mat khau (thay vi ngau nhien)
+  const [pwInput, setPwInput] = useState('');
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwErr, setPwErr] = useState('');
+  const [pwResult, setPwResult] = useState(null);   // ket qua: { newPassword, ... }
+  const [pwCopied, setPwCopied] = useState(false);
+
+  const openResetPw = (u) => {
+    setPwTarget(u); setPwManual(false); setPwInput(''); setPwErr(''); setPwResult(null); setPwCopied(false);
+  };
+  const closeResetPw = () => {
+    if (pwBusy) return;
+    setPwTarget(null); setPwResult(null); setPwInput('');
+  };
+  const doResetPw = async () => {
+    if (pwManual && pwInput.trim().length < 6) {
+      setPwErr(trp('Mật khẩu cần ít nhất 6 ký tự.', 'Password needs at least 6 characters.'));
+      return;
+    }
+    setPwBusy(true); setPwErr('');
+    try {
+      const data = await userApi.resetPassword(pwTarget.id, pwManual ? pwInput.trim() : '');
+      setPwResult(data);
+    } catch (err) {
+      setPwErr(err.message || t.error);
+    } finally {
+      setPwBusy(false);
+    }
+  };
+  const copyPw = async () => {
+    try {
+      await navigator.clipboard.writeText(pwResult.newPassword);
+      setPwCopied(true);
+      setTimeout(() => setPwCopied(false), 2000);
+    } catch { /* trinh duyet chan clipboard: nguoi dung tu boi den mat khau */ }
   };
 
   // ─── Class theo dark mode ───
@@ -542,6 +584,15 @@ export default function Permissions({ darkMode = true, language = 'vi' }) {
                         </td>
                         <td className="px-4 py-4">
                           <div className="flex items-center justify-end gap-2">
+                            <button
+                              onClick={() => openResetPw(u)}
+                              disabled={isBusy}
+                              title={trp('Cấp lại mật khẩu', 'Reset password')}
+                              aria-label={trp('Cấp lại mật khẩu', 'Reset password')}
+                              className="p-2.5 sm:p-1.5 rounded-lg text-amber-400 hover:bg-amber-500/20 transition-all disabled:opacity-50"
+                            >
+                              <KeyRound className="w-4 h-4" />
+                            </button>
                             {!isMe && (
                               <button
                                 onClick={() => handleDelete(u)}
@@ -562,6 +613,99 @@ export default function Permissions({ darkMode = true, language = 'vi' }) {
           )}
         </div>
       </div>
+      {/* Hop thoai cap lai mat khau */}
+      {pwTarget && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4" onClick={closeResetPw}>
+          <div
+            className={`w-full sm:max-w-md max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border shadow-2xl ${dm ? 'bg-[#0f172a] border-white/10 text-white' : 'bg-white border-slate-200 text-slate-900'}`}
+            style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 pt-5 pb-3">
+              <h2 className="flex items-center gap-2 font-black text-base">
+                <KeyRound className="w-5 h-5 text-amber-400" /> {trp('Cấp lại mật khẩu', 'Reset password')}
+              </h2>
+              <button onClick={closeResetPw} disabled={pwBusy} aria-label="close"
+                className="h-10 w-10 grid place-items-center rounded-xl hover:bg-white/10 disabled:opacity-40">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="px-5 pb-5 space-y-4">
+              <div className={`rounded-xl p-3 text-sm ${dm ? 'bg-slate-900/80' : 'bg-slate-100'}`}>
+                <div className="font-bold break-words">{pwTarget.fullName || '—'}</div>
+                <div className={`text-xs break-all ${sub}`}>{pwTarget.email}</div>
+                {(pwTarget.provider || '').toLowerCase() === 'google' && (
+                  <div className="mt-1.5 text-[11px] text-amber-400">
+                    {trp('Tài khoản này thường đăng nhập bằng Google. Mật khẩu mới cho phép đăng nhập thêm bằng email + mật khẩu.',
+                         'This account usually signs in with Google. The new password also allows email + password sign-in.')}
+                  </div>
+                )}
+              </div>
+
+              {!pwResult ? (
+                <>
+                  <div className="space-y-2">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input type="radio" name="pwmode" className="mt-1" checked={!pwManual} onChange={() => setPwManual(false)} />
+                      <span className="text-sm"><b>{trp('Tạo mật khẩu ngẫu nhiên', 'Generate a random password')}</b>
+                        <span className={`block text-xs ${sub}`}>{trp('Khuyên dùng. Hệ thống tạo mật khẩu 10 ký tự dễ đọc.', 'Recommended. A readable 10-character password.')}</span>
+                      </span>
+                    </label>
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input type="radio" name="pwmode" className="mt-1" checked={pwManual} onChange={() => setPwManual(true)} />
+                      <span className="text-sm"><b>{trp('Tự đặt mật khẩu', 'Set it myself')}</b></span>
+                    </label>
+                    {pwManual && (
+                      <input
+                        type="text" autoFocus maxLength={50} value={pwInput}
+                        onChange={(e) => setPwInput(e.target.value)}
+                        placeholder={trp('Nhập mật khẩu mới (từ 6 ký tự)', 'New password (6+ characters)')}
+                        className={`w-full rounded-xl border px-4 py-3 text-base sm:text-sm outline-none focus:ring-1 focus:ring-emerald-500 ${inputCls}`}
+                      />
+                    )}
+                  </div>
+
+                  {pwErr && (
+                    <div className="flex items-start gap-2 rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-300">
+                      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" /> <span>{pwErr}</span>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2.5 pt-1">
+                    <button onClick={doResetPw} disabled={pwBusy}
+                      className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-sm font-bold text-white disabled:opacity-60 active:scale-[.98] transition">
+                      {pwBusy ? <><Loader2 className="w-4 h-4 animate-spin" /> {trp('Đang xử lý...', 'Working...')}</> : trp('Cấp mật khẩu mới', 'Issue new password')}
+                    </button>
+                    <button onClick={closeResetPw} disabled={pwBusy}
+                      className={`min-h-[46px] px-5 rounded-2xl text-sm font-bold disabled:opacity-40 ${dm ? 'bg-white/10 hover:bg-white/15' : 'bg-slate-100 hover:bg-slate-200'}`}>
+                      {trp('Hủy', 'Cancel')}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-center">
+                    <div className="text-xs font-semibold text-emerald-300 mb-2">{trp('Mật khẩu mới của người dùng', 'New password for the user')}</div>
+                    <div data-testid="new-password" className="font-mono text-2xl font-black tracking-wider break-all select-all">{pwResult.newPassword}</div>
+                    <button onClick={copyPw}
+                      className="mt-3 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white hover:bg-emerald-500 active:scale-95 transition">
+                      {pwCopied ? <><Check className="w-4 h-4" /> {trp('Đã sao chép', 'Copied')}</> : <><Copy className="w-4 h-4" /> {trp('Sao chép', 'Copy')}</>}
+                    </button>
+                  </div>
+                  <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-300">
+                    {trp('Mật khẩu chỉ hiện MỘT LẦN, đóng cửa sổ này là không xem lại được. Hãy gửi cho người dùng và nhắc họ đổi lại trong Tài khoản, Đổi mật khẩu.',
+                         'The password is shown ONLY ONCE. Send it to the user and ask them to change it in Account, Change password.')}
+                  </p>
+                  <button onClick={closeResetPw}
+                    className={`w-full min-h-[46px] rounded-2xl text-sm font-bold ${dm ? 'bg-white/10 hover:bg-white/15' : 'bg-slate-100 hover:bg-slate-200'}`}>
+                    {trp('Xong', 'Done')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>, document.body)}
     </div>
   );
 }

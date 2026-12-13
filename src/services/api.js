@@ -209,6 +209,9 @@ export const authApi = {
     request('/api/Auth/register/send-otp', { method: 'POST', body: JSON.stringify({ fullName, email, password }) }),
   verifyOtp: (payload) =>
     request('/api/Auth/register/verify-otp', { method: 'POST', body: JSON.stringify(payload) }),
+  // Dang ky TRUC TIEP (khong OTP)
+  register: ({ fullName, email, password }) =>
+    request('/api/Auth/register', { method: 'POST', body: JSON.stringify({ fullName, email, password }) }),
   externalLogin: (provider, idToken, accessToken) =>
     request('/api/Auth/login/external', { method: 'POST', body: JSON.stringify({ provider, idToken, accessToken }) }),
   forgotPassword: (email) =>
@@ -252,6 +255,15 @@ export const userApi = {
   remove: async (userId) => {
     await request(`/api/Users/${userId}`, { method: 'DELETE' });
     return true;
+  },
+  // ADMIN: cap lai mat khau. newPassword de trong = may chu tu tao mat khau ngau nhien.
+  // Tra ve { userId, email, fullName, newPassword, generated, provider } (mat khau chi hien MOT LAN)
+  resetPassword: async (userId, newPassword) => {
+    const data = await request(`/api/Users/${userId}/password`, {
+      method: 'PUT',
+      body: JSON.stringify({ newPassword: newPassword || null }),
+    });
+    return unwrap(data);
   },
 };
 

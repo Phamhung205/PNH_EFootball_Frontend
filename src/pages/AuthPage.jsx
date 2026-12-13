@@ -225,6 +225,27 @@ function InputField({
 }
 
 /* ══════════════════════════════════════════════════════════
+   ICON GOOGLE
+══════════════════════════════════════════════════════════ */
+const GoogleIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] mr-2.5 flex-shrink-0">
+    <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+    <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+    <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+    <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+  </svg>
+);
+
+/* ══════════════════════════════════════════════════════════
+   ICON FACEBOOK
+══════════════════════════════════════════════════════════ */
+const FacebookIcon = () => (
+  <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] mr-2.5 flex-shrink-0" fill="#1877F2">
+    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+  </svg>
+);
+
+/* ══════════════════════════════════════════════════════════
    COMPONENT: Thẻ tính năng (cột trái PC)
 ══════════════════════════════════════════════════════════ */
 function FeatureCard({ icon: Icon, title, desc }) {
@@ -342,20 +363,8 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
   const [error, setError]     = useState('');
   const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
-  const [googleButtonWidth, setGoogleButtonWidth] = useState(() =>
-    Math.max(200, Math.min(366, window.innerWidth - 90))
-  );
 
   const clearMessages = () => { setError(''); setSuccess(''); };
-
-  useEffect(() => {
-    const updateGoogleButtonWidth = () => {
-      setGoogleButtonWidth(Math.max(200, Math.min(366, window.innerWidth - 90)));
-    };
-
-    window.addEventListener('resize', updateGoogleButtonWidth);
-    return () => window.removeEventListener('resize', updateGoogleButtonWidth);
-  }, []);
 
   /* ── Wrapper switchTab: dùng hook transition thay vì setTab thẳng ── */
   const switchTab = (newTab) => {
@@ -416,17 +425,18 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
     if (password !== confirmPw) { setError(t.pwMismatch); return; }
     setLoading(true);
     try {
-      const response = await authApi.sendOtp(fullName, email, password);
+      // Đăng ký TRỰC TIẾP (không cần mã OTP)
+      const response = await authApi.register({ fullName, email, password });
       setLoading(false);
-      if (response?.success || response?.token) {
-        setSuccess(response.message || tr('Mã OTP đã gửi tới email!', 'OTP sent to your email!'));
-        setIsVerifyingOtp(true);
+      if (response?.success) {
+        setSuccess(tr('Đăng ký tài khoản thành công! Hãy đăng nhập.', 'Account created! Please sign in.'));
+        setTimeout(() => { switchTab('login'); setSuccess(''); }, 2000);
       } else {
         setError(response?.message || 'Có lỗi xảy ra');
       }
     } catch (err) {
       setLoading(false);
-      setError(err.message || 'Gửi mã OTP thất bại.');
+      setError(err.message || 'Đăng ký thất bại.');
     }
   };
 
@@ -554,6 +564,9 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
       setError(err.message || 'Đặt lại mật khẩu thất bại.');
     }
   };
+
+  /* ── Facebook chưa hỗ trợ ── */
+  const handleFacebookClick = () => alert('Tính năng chưa phát triển, chưa thể sử dụng');
 
   /* ══════════════════════════════════════════════════════
      CLASS ANIMATION cho các vùng nội dung
@@ -731,45 +744,28 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
                 <Mail className="w-6 h-6 text-green-400" />
               </div>
               <h2 className="text-2xl font-bold text-white mb-1">{t.forgotTitle}</h2>
-              <p className="text-slate-400 text-[13px] mb-7">{t.forgotDesc}</p>
+              <p className="text-slate-400 text-[13px] mb-7">
+                {tr('Hệ thống không dùng mã OTP. Quản trị viên sẽ cấp mật khẩu mới cho bạn.', 'No OTP is used. The admin will issue a new password for you.')}
+              </p>
 
               <AlertBox error={error} success={success && !resetDone ? success : ''} />
 
-              {resetDone ? (
-                <div className="flex flex-col items-center py-6 text-center">
-                  <div className="w-16 h-16 rounded-full bg-green-500/15 border border-green-500/25 flex items-center justify-center mb-4">
-                    <CheckCircle className="w-8 h-8 text-green-400" />
-                  </div>
-                  <p className="text-white font-semibold text-sm">{t.resetSuccess}</p>
-                  <button
-                    onClick={() => switchTab('login')}
-                    className="mt-6 text-green-400 hover:text-green-300 text-sm font-semibold flex items-center gap-1.5 transition-colors"
-                  >
-                    <ChevronLeft className="w-4 h-4" /> {t.backToLogin}
-                  </button>
-                </div>
-              ) : forgotStep === 1 ? (
-                <form onSubmit={handleSendResetOtp}>
-                  <InputField label="Email khôi phục" icon={Mail} type="email" placeholder={t.forgotEmailPlaceholder} value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
-                  <PrimaryButton loading={loading} loadingText={t.sending}>
-                    {t.sendOtpBtn} <ArrowRight className="w-4 h-4 ml-1" />
-                  </PrimaryButton>
-                </form>
-              ) : (
-                <form onSubmit={handleResetPassword}>
-                  <InputField label="Mã xác thực OTP"      icon={Shield}   type="text"     placeholder={t.otpPlaceholder}        value={resetOtp}       onChange={(e) => setResetOtp(e.target.value)} />
-                  <InputField label="Mật khẩu mới"         icon={KeyRound} type="password" placeholder={t.newPwPlaceholder}      value={resetNewPw}     onChange={(e) => setResetNewPw(e.target.value)}     withToggle showPw={showResetPw} onToggle={() => setShowResetPw(!showResetPw)} />
-                  <InputField label="Xác nhận mật khẩu mới" icon={Lock}   type="password" placeholder={t.confirmNewPwPlaceholder} value={resetConfirmPw} onChange={(e) => setResetConfirmPw(e.target.value)} withToggle showPw={showResetPw} onToggle={() => setShowResetPw(!showResetPw)} />
-                  <PrimaryButton loading={loading} loadingText={t.resetting}>{t.resetBtn}</PrimaryButton>
-                  <button
-                    type="button"
-                    onClick={() => { setForgotStep(1); clearMessages(); }}
-                    className="w-full text-center text-slate-400 hover:text-green-400 text-[13px] mt-4 transition-colors block"
-                  >
-                    Gửi lại mã / đổi email
-                  </button>
-                </form>
-              )}
+              <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-4 text-[13px] leading-relaxed text-slate-200">
+                <p className="font-semibold text-white mb-1">
+                  {tr('Liên hệ quản trị viên để được cấp lại mật khẩu', 'Contact the admin to get a new password')}
+                </p>
+                <p className="text-slate-300">
+                  {tr('Hãy nhắn quản trị viên qua Fanpage và cho biết email bạn đã đăng ký. Quản trị viên sẽ gửi cho bạn mật khẩu mới; sau khi đăng nhập, bạn nên đổi lại mật khẩu trong mục Tài khoản.',
+                      'Message the admin on our Fanpage with your registered email. You will receive a new password; after signing in, please change it in your Account settings.')}
+                </p>
+              </div>
+              <a
+                href="https://www.facebook.com/share/1Dx55yCgSD/?mibextid=wwXIfr"
+                target="_blank" rel="noopener noreferrer"
+                className="mt-5 flex min-h-[46px] items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white transition hover:bg-blue-500 active:scale-[.98]"
+              >
+                {tr('Nhắn Fanpage PNH Tournament System', 'Message our Fanpage')}
+              </a>
             </div>
           )}
 
@@ -845,18 +841,13 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
                   hover:bg-slate-800/80 transition-colors overflow-hidden cursor-pointer group
                   shadow-[0_0_20px_rgba(34,211,238,0.15)]
                 ">
-                  <div ref={googleBoxRef} className="flex items-center justify-center w-full">
-                    {GOOGLE_ID && (
-                      <GoogleLogin
-                        onSuccess={handleGoogleSuccess}
-                        onError={handleGoogleError}
-                        theme="filled_black"
-                        text="signin_with"
-                        shape="rectangular"
-                        width={googleButtonWidth}
-                      />
-                    )}
+                  <div ref={googleBoxRef} className="absolute inset-0 opacity-0 z-10 w-full h-full flex items-center justify-center scale-[3]">
+                    {GOOGLE_ID && <GoogleLogin onSuccess={handleGoogleSuccess} onError={handleGoogleError} />}
                   </div>
+                  <GoogleIcon />
+                  <span className="text-[14px] font-semibold text-slate-300 group-hover:text-white transition-colors">
+                    Google
+                  </span>
                 </div>
                 {googleHint && (
                   <p className="-mt-1 text-center text-[11px] leading-snug text-amber-400">
@@ -865,6 +856,20 @@ export default function AuthPage({ darkMode = true, language = 'vi', onLogin }) 
                   </p>
                 )}
 
+                {/* Facebook */}
+                <button
+                  type="button"
+                  onClick={handleFacebookClick}
+                  className="
+                    flex items-center justify-center w-full h-[46px]
+                    rounded-xl border border-slate-700/50 bg-[#131B2C]/75
+                    hover:bg-slate-800/80 transition-colors
+                    shadow-[0_0_20px_rgba(59,130,246,0.12)]
+                  "
+                >
+                  <FacebookIcon />
+                  <span className="text-[14px] font-semibold text-slate-300">Facebook</span>
+                </button>
               </div>
 
               {/* Phân cách */}
