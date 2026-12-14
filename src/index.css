@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -6,7 +8,6 @@
    FONT CHU - nap tu Google Fonts (cho tinh nang Cai Dat Giao Dien)
    Inter (mac dinh), Roboto, Outfit
 ─────────────────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Roboto:wght@400;500;700;900&family=Outfit:wght@400;500;600;700;800;900&display=swap');
 
 /* Bien mau nhan toan trang (mac dinh Emerald -> Cyan).
    Trang Cai Dat Giao Dien se ghi de 2 bien nay khi nguoi dung doi mau. */

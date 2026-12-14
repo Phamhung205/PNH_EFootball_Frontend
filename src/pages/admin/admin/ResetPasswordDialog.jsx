@@ -4,7 +4,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { KeyRound, X, Copy, Check, Loader2, AlertCircle } from 'lucide-react';
-import { userApi } from '../services/api';
+import { userApi } from '../../../services/api';
 
 export default function ResetPasswordDialog({ user, darkMode = true, language = 'vi', onClose }) {
   const dm = darkMode;

@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { KeyRound, Search, Loader2, Copy, Check, ShieldCheck, RefreshCw, Users } from 'lucide-react';
 import { userApi } from '../../../services/api';
-import ResetPasswordDialog from '../../../components/ResetPasswordDialog';
+import ResetPasswordDialog from './ResetPasswordDialog';
 
 const PAGE = 30;
 const normRole = (r) => String(r || 'user').toLowerCase();
