@@ -10,6 +10,7 @@ import React, {
   useEffect,
   lazy,
   Suspense,
+  useRef,
 } from 'react';
 
 import Layout from './pages/Layout';
@@ -47,6 +48,10 @@ import ChampionManager from './pages/admin/admin/ChampionManager';
 // Trang quản lý giải hệ thống chỉ ADMIN dùng -> chỉ tải khi mở (không làm nặng trang cho người khác)
 const SystemCompetitionManager = lazy(
   () => import('./pages/admin/admin/SystemCompetitionManager')
+);
+// Trang quản lý tài khoản (cấp lại mật khẩu) chỉ ADMIN dùng -> chỉ tải khi mở
+const UserAccountManager = lazy(
+  () => import('./pages/admin/admin/UserAccountManager')
 );
 import TikTokDownloader from './pages/admin/admin/TikTokDownloader';
 
@@ -153,6 +158,15 @@ const AccountLayout = ({
       },
 
       {
+        id: 'user-accounts',
+        icon: KeyRound,
+        label: tr(
+          'Quản Lý Tài Khoản',
+          'User Accounts'
+        ),
+      },
+
+      {
         id: 'permissions',
         icon: Shield,
         label: tr(
@@ -196,6 +210,15 @@ const AccountLayout = ({
     );
   }
 
+  // Điện thoại: menu là 1 hàng chip cuộn ngang (gọn). Tự cuộn tới mục đang chọn.
+  const barRef = useRef(null);
+  useEffect(() => {
+    barRef.current
+      ?.querySelector('[data-active="true"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [activeTab]);
+  const firstAdminIdx = MENU.findIndex((i) => i.id === 'payment-approval');
+
   return (
     <div
       className="
@@ -215,15 +238,24 @@ const AccountLayout = ({
       }}
     >
       <aside
+        ref={barRef}
         className={`
           w-full
           md:w-60
           shrink-0
-          p-3.5
+          p-2
+          md:p-3.5
           rounded-2xl
           border
-          space-y-1
-
+          flex
+          md:block
+          gap-1.5
+          md:gap-0
+          md:space-y-1
+          overflow-x-auto
+          md:overflow-visible
+          [scrollbar-width:none]
+          [&::-webkit-scrollbar]:hidden
           ${
             dm
               ? 'bg-white/4 border-white/8'
@@ -233,13 +265,14 @@ const AccountLayout = ({
       >
         <p
           className={`
+            hidden
+            md:block
             text-[10px]
             font-black
             tracking-widest
             uppercase
             px-3
             py-2
-
             ${
               dm
                 ? 'text-slate-500'
@@ -254,7 +287,7 @@ const AccountLayout = ({
         </p>
 
         {MENU.map(
-          (item) => {
+          (item, idx) => {
             const Icon =
               item.icon;
 
@@ -263,51 +296,67 @@ const AccountLayout = ({
               item.id;
 
             return (
-              <button
-                key={
-                  item.id
-                }
-                onClick={() =>
-                  onTab(
-                    item.id
-                  )
-                }
-                className={`
-                  w-full
-                  flex
-                  items-center
-                  gap-3
-                  px-3.5
-                  py-2.5
-                  rounded-xl
-                  text-sm
-                  font-semibold
-                  transition-all
+              <React.Fragment key={item.id}>
+                {idx === firstAdminIdx && firstAdminIdx > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={`md:hidden shrink-0 self-center h-6 w-px mx-1 ${
+                      dm ? 'bg-white/20' : 'bg-slate-300'
+                    }`}
+                  />
+                )}
+                <button
+                  data-active={isSel ? 'true' : 'false'}
+                  onClick={() =>
+                    onTab(
+                      item.id
+                    )
+                  }
+                  className={`
+                    shrink-0
+                    md:shrink
+                    md:w-full
+                    whitespace-nowrap
+                    md:whitespace-normal
+                    flex
+                    items-center
+                    gap-2
+                    md:gap-3
+                    px-3
+                    md:px-3.5
+                    py-2
+                    md:py-2.5
+                    rounded-xl
+                    text-[13px]
+                    md:text-sm
+                    font-semibold
+                    transition-all
 
-                  ${
-                    isSel
-                      ? 'bg-gradient-to-r from-emerald-500/20 to-cyan-500/5 text-white border border-emerald-500/20 shadow-md shadow-emerald-500/5'
-                      : dm
-                        ? 'text-slate-400 hover:text-white hover:bg-white/6 border border-transparent'
-                        : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
-                  }
-                `}
-              >
-                <Icon
-                  size={16}
-                  className={
-                    isSel
-                      ? 'text-emerald-400'
-                      : 'opacity-60'
-                  }
-                />
+                    ${
+                      isSel
+                        ? 'bg-gradient-to-r from-emerald-500/20 to-cyan-500/5 text-white border border-emerald-500/20 shadow-sm'
+                        : dm
+                          ? 'text-slate-400 hover:text-white hover:bg-white/6 border border-transparent'
+                          : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent'
+                    }
+                  `}
+                >
+                  <Icon
+                    size={16}
+                    className={
+                      isSel
+                        ? 'text-emerald-400'
+                        : 'opacity-60'
+                    }
+                  />
 
-                <span>
-                  {
-                    item.label
-                  }
-                </span>
-              </button>
+                  <span>
+                    {
+                      item.label
+                    }
+                  </span>
+                </button>
+              </React.Fragment>
             );
           }
         )}
@@ -2121,6 +2170,8 @@ const App = () => {
           activeAccountTab ===
             'system-competitions' ||
           activeAccountTab ===
+            'user-accounts' ||
+          activeAccountTab ===
             'tiktok-downloader'
         ) &&
         !isUserAdminAcct
@@ -2287,6 +2338,23 @@ const App = () => {
                   language
                 }
               />
+            );
+            break;
+
+          case 'user-accounts':
+            accountSubView = (
+              <Suspense
+                fallback={
+                  <div className="p-8 text-center opacity-70">
+                    {language === 'en' ? 'Loading...' : 'Đang tải...'}
+                  </div>
+                }
+              >
+                <UserAccountManager
+                  darkMode={darkMode}
+                  language={language}
+                />
+              </Suspense>
             );
             break;
 
