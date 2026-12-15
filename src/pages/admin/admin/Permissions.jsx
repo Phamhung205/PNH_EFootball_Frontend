@@ -418,7 +418,7 @@ export default function Permissions({ darkMode = true, language = 'vi' }) {
               </div>
               <div className="min-w-0">
                 <div className={`font-bold text-sm ${text} truncate`}>{foundUser.fullName || '—'}</div>
-                <div className={`text-xs ${sub} truncate`}>{foundUser.email}</div>
+                <div className={`text-xs ${sub} break-all`}>{foundUser.email}</div>
               </div>
               <div className="ml-auto text-right">
                 <div className={`text-[10px] ${sub} mb-1`}>{t.currentRole}</div>
@@ -569,7 +569,7 @@ export default function Permissions({ darkMode = true, language = 'vi' }) {
                                   <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold flex-shrink-0">{t.you}</span>
                                 )}
                               </div>
-                              <div className={`text-xs ${sub} truncate`}>{u.email}</div>
+                              <div className={`text-xs ${sub} break-all`}>{u.email}</div>
                             </div>
                           </div>
                         </td>

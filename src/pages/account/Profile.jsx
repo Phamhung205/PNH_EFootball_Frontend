@@ -228,9 +228,9 @@ const Profile = ({ darkMode, language, onUpdateUser }) => {
         </div>
       </div>
 
-      <div className={`rounded-2xl border p-6 ${card}`}>
-        <div className="flex items-center gap-5">
-          <div className="relative">
+      <div className={`rounded-2xl border p-4 sm:p-6 ${card}`}>
+        <div className="flex items-center gap-4 sm:gap-5">
+          <div className="relative shrink-0">
             <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-500 flex items-center justify-center text-white font-black text-3xl shadow-lg shadow-emerald-500/20 overflow-hidden">
               {avatar
                 ? <img src={avatar} alt="avatar" className="w-full h-full object-cover" onError={(e) => { e.target.style.display = 'none'; }} />
@@ -251,9 +251,10 @@ const Profile = ({ darkMode, language, onUpdateUser }) => {
               </button>
             )}
           </div>
-          <div>
-            <p className={`text-lg font-black ${dm ? 'text-white' : 'text-slate-900'}`}>{form.name || '—'}</p>
-            <div className="flex items-center gap-2 mt-1">
+          {/* min-w-0: cho phep khoi chu co lai + xuong dong thay vi tran ra ngoai the (email dai tren dien thoai) */}
+          <div className="min-w-0 flex-1">
+            <p className={`text-lg font-black break-words ${dm ? 'text-white' : 'text-slate-900'}`}>{form.name || '—'}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
               {isAdmin ? (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/20 text-amber-400 border border-amber-500/30">
                   <Crown size={9} /> ADMIN
@@ -267,7 +268,7 @@ const Profile = ({ darkMode, language, onUpdateUser }) => {
                   <User size={9} /> {tr('THÀNH VIÊN','MEMBER')}
                 </span>
               )}
-              <span className={`text-xs ${dm ? 'text-slate-400' : 'text-slate-500'}`}>{form.email}</span>
+              <span className={`text-xs min-w-0 break-all ${dm ? 'text-slate-400' : 'text-slate-500'}`}>{form.email}</span>
             </div>
             <p className={`text-[11px] mt-1.5 ${dm ? 'text-slate-500' : 'text-slate-400'}`}>{tr('Nhấn biểu tượng máy ảnh để tải ảnh từ máy. Nhớ bấm "Lưu Thay Đổi".','Tap the camera icon to upload a photo. Remember to press "Save Changes".')}</p>
           </div>

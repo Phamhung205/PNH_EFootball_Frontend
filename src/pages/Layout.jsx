@@ -490,7 +490,7 @@ export const AccountDropdown = ({
                 className="
                   text-xs
                   text-emerald-200
-                  truncate
+                  break-all
                 "
               >
                 {user?.email ||
